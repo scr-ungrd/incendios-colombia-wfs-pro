@@ -48,7 +48,7 @@ Sobre `datos` (n = nº de eventos):
 
 ---
 
-## 3. Mapa nacional — clasificación coroplética
+## 3. Mapa nacional — coropleta y mapa de calor
 
 Se cuenta `eventos por departamento` sobre los eventos filtrados por fecha+confianza
 (`dff`). El color de cada departamento sale de clasificar esos conteos en clases. Tres métodos:
@@ -461,39 +461,6 @@ dentro de `try/catch`: si el CDN de Firebase o la red fallan, solo se registra u
 
 ---
 
-## 16. Pantalla completa y vista 3D del mapa
-
-Disponibles en los tres niveles con los botones **⛶** y **3D** bajo el zoom del mapa.
-
-### 16.1 Pantalla completa
-Usa la API *Fullscreen* del navegador sobre el mapa y su leyenda (`Esc` o el mismo botón salen).
-Si el navegador no la ofrece (p. ej. iPhone), el mapa pasa a ocupar toda la ventana. Al entrar y
-salir se recalcula el tamaño del mapa y las etiquetas anti-solapamiento.
-
-### 16.2 Vista 3D
-Se abre a pantalla completa con **MapLibre GL JS 4.7.1**, que se descarga solo la primera vez que
-se usa (no afecta la carga del visor).
-
-| Elemento | Fuente / método |
-|---|---|
-| Relieve (terreno 3D y sombreado) | **Mapzen Terrain Tiles** (AWS Open Data), teselas *terrarium* hasta zoom 15 |
-| Exageración vertical | 1× a 4× (por defecto 1,5×), deslizador del panel |
-| Mapa base | Gris claro Esri (+ etiquetas), Satélite Esri (+ límites y lugares) u OpenStreetMap |
-| Encuadre inicial | la misma extensión del mapa 2D, inclinada 62° y rotada −18° |
-
-Datos que se dibujan sobre el relieve (los mismos del mapa 2D, con los filtros activos):
-
-| Nivel | Capas |
-|---|---|
-| Nacional · coropleta | departamentos con el mismo color/clase de §3 (clic = nombre y eventos) |
-| Nacional · calor | malla de §3.4 como mapa de calor + límites departamentales |
-| Departamental | mapa de calor de los eventos + límites municipales y del departamento; desde zoom 10,5 aparecen los incendios individuales (color = confianza, tamaño ∝ √área) |
-| Municipal | puntos (o calor, según la visualización elegida) + límites del municipio y del departamento; clic en un punto = fecha, confianza, área, focos y coordenadas |
-
-Las capas se drapean sobre el terreno. Controles: zoom, brújula/inclinación, pantalla completa,
-activar/desactivar terreno y escala. Si el navegador no tiene WebGL, se avisa y el visor 2D sigue
-funcionando. **Volver al mapa 2D** (o `Esc`) cierra la vista y libera la memoria gráfica.
-
 ## 15. Módulo Administrador: incendios en un predio (`admin.html`)
 
 Página aparte del portal (enlace **"Módulo administrador"** en el panel izquierdo del visor).
@@ -621,6 +588,41 @@ defecto, entregados por la SCR; no se escriben en la documentación pública).
 
 ---
 
+## 16. Pantalla completa y vista 3D del mapa
+
+Disponibles en los tres niveles con los botones **⛶** y **3D** bajo el zoom del mapa.
+
+### 16.1 Pantalla completa
+Usa la API *Fullscreen* del navegador sobre el mapa y su leyenda (`Esc` o el mismo botón salen).
+Si el navegador no la ofrece (p. ej. iPhone), el mapa pasa a ocupar toda la ventana. Al entrar y
+salir se recalcula el tamaño del mapa y las etiquetas anti-solapamiento.
+
+### 16.2 Vista 3D
+Se abre a pantalla completa con **MapLibre GL JS 4.7.1**, que se descarga solo la primera vez que
+se usa (no afecta la carga del visor).
+
+| Elemento | Fuente / método |
+|---|---|
+| Relieve (terreno 3D y sombreado) | **Mapzen Terrain Tiles** (AWS Open Data), teselas *terrarium* hasta zoom 15 |
+| Exageración vertical | 1× a 4× (por defecto 1,5×), deslizador del panel |
+| Mapa base | Gris claro Esri (+ etiquetas), Satélite Esri (+ límites y lugares) u OpenStreetMap |
+| Encuadre inicial | la misma extensión del mapa 2D, inclinada 62° y rotada −18° |
+
+Datos que se dibujan sobre el relieve (los mismos del mapa 2D, con los filtros activos):
+
+| Nivel | Capas |
+|---|---|
+| Nacional · coropleta | departamentos con el mismo color/clase de §3 (clic = nombre y eventos) |
+| Nacional · calor | malla de §3.4 como mapa de calor + límites departamentales |
+| Departamental | mapa de calor de los eventos + límites municipales y del departamento; desde zoom 10,5 aparecen los incendios individuales (color = confianza, tamaño ∝ √área) |
+| Municipal | puntos (o calor, según la visualización elegida) + límites del municipio y del departamento; clic en un punto = fecha, confianza, área, focos y coordenadas |
+
+Las capas se drapean sobre el terreno. Controles: zoom, brújula/inclinación, pantalla completa,
+activar/desactivar terreno y escala. Si el navegador no tiene WebGL, se avisa y el visor 2D sigue
+funcionando. **Volver al mapa 2D** (o `Esc`) cierra la vista y libera la memoria gráfica.
+
+---
+
 *Cualquier cambio de pesos, umbrales o ventanas se hace en `index.html`
-(`PESOS_PRIOR`, `RANGOS_TECNICOS`, ventanas de medias móviles, `FIREBASE_CONFIG`, etc.) o en
+(`PESOS_PRIOR`, `RANGOS_TECNICOS`, `PASO_CALOR`, ventanas de medias móviles, `FIREBASE_CONFIG`, versión de MapLibre `ML_VER`, etc.) o en
 `generar_datos.py` (áreas, normalización de confianza).*

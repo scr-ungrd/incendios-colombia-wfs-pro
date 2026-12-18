@@ -17,11 +17,13 @@ interviene en el análisis.
 - **Tres niveles de vista**: Nacional, Departamental, Municipal (con drill-down al hacer clic en el mapa).
 - **Mapa nacional coroplético** con 3 métodos de clasificación: *Cortes naturales (Jenks)*,
   *Rangos técnicos (alerta)* —5 niveles fijos con el superior abierto, Crítico ≥ 4000— y *Cuantiles*.
-- **Mapa de calor** (nivel departamental) y **puntos por confianza** (nivel municipal:
-  agrupados / sueltos / mapa de calor).
+- **Mapa de calor** (nacional —alternativa a la coropleta— y departamental) y **puntos por
+  confianza** (nivel municipal: agrupados / sueltos / mapa de calor).
+- **Pantalla completa** y **vista 3D con relieve** del mapa en los tres niveles.
 - **KPIs**: eventos, área total, área promedio, % confianza alta.
 - **Gráficas**: distribución por confianza, eventos por mes (comparativo por año + promedio),
-  serie diaria con media móvil de 7 días, comparativo anual (donas + barras con variación %),
+  serie diaria con media móvil de 7 días, **eventos acumulados** con media móvil de 7 días,
+  comparativo anual (donas + barras con variación %),
   y tops por departamento/municipio.
 - **Análisis para gestión del riesgo**: recurrencia estacional, mapa de calor de estacionalidad
   (municipio × mes), municipios reincidentes y distribución histórica por mes.
@@ -117,9 +119,16 @@ Columnas del parquet ligero (`incendios_web.parquet`):
    `compactar()` las vuelca a *TypedArrays* paralelos (incluye día-índice, año y mes precalculados).
 2. **Filtros por máscara**: cada cambio de control recalcula una `Uint8Array` (fecha + confianza)
    y un predicado geográfico según el nivel; KPIs, mapa y gráficas iteran los arrays aplicando la máscara.
-3. **Mapa (Leaflet)**: coropleta (`L.geoJSON` + clasificación), `L.heatLayer` o `L.circleMarker`/
-   `markerCluster` según el nivel; tiles Esri Light Gray.
-4. **Gráficas (Chart.js)**: se reconstruyen con los agregados en cada actualización.
+3. **Mapa (Leaflet)**: coropleta (`L.geoJSON` + clasificación) o mapa de calor nacional
+   (malla de 0,05° → `L.heatLayer`), `L.heatLayer` departamental o `L.circleMarker`/`markerCluster`
+   municipal; tiles Esri Light Gray / satélite / OSM. Botones **⛶** (pantalla completa, API
+   *Fullscreen*) y **3D**.
+   - **Vista 3D (MapLibre GL 4.7.1)**: se descarga solo al abrirla; terreno y sombreado con
+     **Mapzen Terrain Tiles** (AWS Open Data, *terrarium*), exageración 1–4×, mismo encuadre y
+     mismas capas que el 2D (coropleta/calor, calor departamental, puntos municipales) drapeadas
+     sobre el relieve. Detalle en `METODOLOGIA.md` §16.
+4. **Gráficas (Chart.js)**: se reconstruyen con los agregados en cada actualización (incluida la
+   serie diaria y su **acumulado**, `METODOLOGIA.md` §8.3–8.3.1).
 5. **Reporte PDF** (`generarPDF()`): reporte institucional **A4 vertical, estructurado y nativo**,
    con el mismo estilo del informe del proyecto Streamlit (`reporte.py`). Refleja el **nivel y los
    filtros en pantalla** e incluye **todas las vistas de valor agregado**:
@@ -128,12 +137,12 @@ Columnas del parquet ligero (`incendios_web.parquet`):
    - Secciones con títulos: **Monitoreo reciente** (anomalía + tendencia reciente con *sparkline*,
      y *gauge* del territorio en nivel Dep./Mun.), **Mapa**, **Afectación por territorio**
      (treemap + registro de municipios), **Análisis** (confianza, mes comparativo, serie mensual
-     continua, día), **Comparativo por año**, **Calendario de actividad**, **Tops**,
+     continua, día y acumulado), **Comparativo por año**, **Calendario de actividad**, **Tops**,
      **Gestión del riesgo** (recurrencia, estacionalidad, reincidentes, distribución mensual e
      **índice de priorización**), **Tabla de eventos** y **Términos de uso**.
    - Las **gráficas Chart.js** se insertan como imagen desde el propio Chart.js (compuestas sobre
      blanco); las vistas **ECharts** (treemap, gauge, calendario) se exportan nítidas con
-     `getDataURL`; el **mapa** y el **heatmap** vía `html2canvas`. La tabla de eventos se limita a 20 filas.
+     `getDataURL`; el **mapa** (coropleta o calor, según la vista) y el **heatmap** vía `html2canvas`. La tabla de eventos se limita a 20 filas.
    - Antes de capturar se fuerza el dibujado síncrono de las gráficas (`chart.draw()`) para que
      ninguna salga en blanco aunque la pestaña no esté activa.
 
