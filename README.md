@@ -90,7 +90,7 @@ jsPDF + html2canvas (PDF) · **Firebase Firestore** (contador de visitas) · til
 
 ## Datos
 
-El visor lee **un parquet ligero** (`data/wfs/incendios_web.parquet`, ~11 MB, 674k filas,
+El visor lee **un parquet ligero** (`data/wfs/incendios_web.parquet`, ~12 MB, 694k filas — eventos del 07/12/2019 al 30/11/2026,
 8 columnas con tipos compactos) que hyparquet descarga una vez y convierte a *TypedArrays*;
 todo el filtrado (fecha, confianza, nivel geográfico) se hace en memoria con máscaras. No hay
 límite de consultas: GitHub Pages solo sirve archivos estáticos.
