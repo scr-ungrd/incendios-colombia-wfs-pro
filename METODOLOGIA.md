@@ -69,6 +69,22 @@ departamentos en 5 grupos de igual tamaño.
 
 ---
 
+### 3.4 Mapa de calor nacional
+Alternativa a la coropleta (selector **Vista: Coropleta / Mapa de calor**). Muestra dónde se
+concentran los eventos sin agregarlos por departamento. Para que sea fluido con cientos de miles
+de eventos, se agregan en una **malla de 0,05° (~5,5 km)**:
+
+```
+celda(i)    = ( ⌊lat_i / 0,05⌋ , ⌊lon_i / 0,05⌋ )      (eventos que pasan fecha + confianza)
+conteo_c    = nº de eventos en la celda c
+intensidad_c = mín(1, conteo_c / P95(conteos))
+```
+
+Cada celda se dibuja en su centro con esa intensidad (`leaflet.heat`, radio 11 px, desenfoque
+14, `max = 4`). El tope en el percentil 95 evita que unas pocas celdas muy activas saturen la
+escala. Los límites departamentales siguen siendo clicables (tooltip y paso al departamento).
+En este modo no aplican los métodos de clasificación ni el recuadro de San Andrés.
+
 ## 4. Área del municipio/departamento (base de densidad y %)
 
 Calculada en el build (`generar_datos.py`) desde los GeoJSON, con **área geodésica
@@ -171,6 +187,18 @@ MA7[t] = promedio de eventos de los días [t−3 .. t+3]
 ```
 Los días sin eventos se rellenan con 0 para una serie continua.
 
+### 8.3.1 Eventos acumulados
+Sobre la misma serie diaria continua (días sin eventos = 0) de §8.3:
+
+```
+Acum[t]    = Σ eventos de los días [inicio .. t]
+MA7_acum[t] = promedio de Acum en los días [t−3 .. t+3]        (centrada)
+```
+
+Línea roja (al frente) = acumulado; línea gris (al fondo) = su media móvil de 7 días. El último
+valor del acumulado coincide con el KPI **Eventos**. La **pendiente** de la curva es el ritmo de
+nuevos incendios: tramos empinados = temporada activa; tramos planos = pocos eventos.
+
 ### 8.4 Análisis comparativo por año
 - **Eventos/área por año** (tortas) con su porcentaje del total.
 - **Variación % interanual**: `100 · (valor_año − valor_añoAnterior) / valor_añoAnterior`.
@@ -269,7 +297,7 @@ Estructura (según el ámbito):
 | Monitoreo reciente | alerta de anomalía + tendencia reciente (*sparkline*); *gauge* solo en Dep./Mun. | 7, 7.1, 6 |
 | Mapa | coropleta del nivel activo | 3 |
 | Afectación por territorio | treemap + registro de municipios | 5 |
-| Análisis | confianza, mes comparativo, serie mensual continua, día | 8.1–8.3 |
+| Análisis | confianza, mes comparativo, serie mensual continua, día, acumulado | 8.1–8.3.1 |
 | Comparativo por año | donas + barras con variación % | 8.4 |
 | Calendario de actividad | heatmap anual (P98) | 9 |
 | Tops | top departamentos/municipios | — |
@@ -432,6 +460,39 @@ dentro de `try/catch`: si el CDN de Firebase o la red fallan, solo se registra u
   por día) es amplia para este tráfico. No requiere copias de seguridad (solo plan Blaze).
 
 ---
+
+## 16. Pantalla completa y vista 3D del mapa
+
+Disponibles en los tres niveles con los botones **⛶** y **3D** bajo el zoom del mapa.
+
+### 16.1 Pantalla completa
+Usa la API *Fullscreen* del navegador sobre el mapa y su leyenda (`Esc` o el mismo botón salen).
+Si el navegador no la ofrece (p. ej. iPhone), el mapa pasa a ocupar toda la ventana. Al entrar y
+salir se recalcula el tamaño del mapa y las etiquetas anti-solapamiento.
+
+### 16.2 Vista 3D
+Se abre a pantalla completa con **MapLibre GL JS 4.7.1**, que se descarga solo la primera vez que
+se usa (no afecta la carga del visor).
+
+| Elemento | Fuente / método |
+|---|---|
+| Relieve (terreno 3D y sombreado) | **Mapzen Terrain Tiles** (AWS Open Data), teselas *terrarium* hasta zoom 15 |
+| Exageración vertical | 1× a 4× (por defecto 1,5×), deslizador del panel |
+| Mapa base | Gris claro Esri (+ etiquetas), Satélite Esri (+ límites y lugares) u OpenStreetMap |
+| Encuadre inicial | la misma extensión del mapa 2D, inclinada 62° y rotada −18° |
+
+Datos que se dibujan sobre el relieve (los mismos del mapa 2D, con los filtros activos):
+
+| Nivel | Capas |
+|---|---|
+| Nacional · coropleta | departamentos con el mismo color/clase de §3 (clic = nombre y eventos) |
+| Nacional · calor | malla de §3.4 como mapa de calor + límites departamentales |
+| Departamental | mapa de calor de los eventos + límites municipales y del departamento; desde zoom 10,5 aparecen los incendios individuales (color = confianza, tamaño ∝ √área) |
+| Municipal | puntos (o calor, según la visualización elegida) + límites del municipio y del departamento; clic en un punto = fecha, confianza, área, focos y coordenadas |
+
+Las capas se drapean sobre el terreno. Controles: zoom, brújula/inclinación, pantalla completa,
+activar/desactivar terreno y escala. Si el navegador no tiene WebGL, se avisa y el visor 2D sigue
+funcionando. **Volver al mapa 2D** (o `Esc`) cierra la vista y libera la memoria gráfica.
 
 ## 15. Módulo Administrador: incendios en un predio (`admin.html`)
 

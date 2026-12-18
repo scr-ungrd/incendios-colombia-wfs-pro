@@ -41,6 +41,10 @@ Vistas adicionales para el monitoreo y la priorización, no presentes en el dash
 - **Índice de priorización para vigilancia**: puntaje 0–100 por municipio (recurrencia, actividad
   reciente, magnitud y densidad), clasificado en Alta/Media/Baja.
 - **Mapa base satelital** (Esri World Imagery) además de Light Gray / OpenStreetMap.
+- **Mapa de calor nacional** como alternativa a la coropleta (malla de ~5,5 km).
+- **Pantalla completa** y **vista 3D con relieve** del mapa en los tres niveles (MapLibre GL +
+  Mapzen Terrain Tiles), con exageración vertical y mapa base gris / satélite / OSM.
+- Gráfica de **eventos acumulados** (con media móvil de 7 días) debajo de la serie diaria.
 - **Detalle del incendio en el mapa** (nivel municipal): al pasar/hacer clic sobre un punto, el
   tooltip muestra **fecha, confianza, área, focos y coordenadas (lat/lon)**.
 - **Tabla ordenable** por cualquier columna (asc/desc) y **descarga CSV** que incluye las
@@ -83,7 +87,7 @@ incendios-colombia-wfs-pro/
 > documentadas en **[`METODOLOGIA.md`](METODOLOGIA.md)**.
 
 ### Tecnologías (CDN, sin build de JS)
-Leaflet 1.9 (+heat, +markercluster) · Chart.js 4 · **ECharts 5** (treemap, gauge, calendario) · **hyparquet** (lee Parquet en el navegador) ·
+Leaflet 1.9 (+heat, +markercluster) · **MapLibre GL 4** (vista 3D, se carga al usarla) · Chart.js 4 · **ECharts 5** (treemap, gauge, calendario) · **hyparquet** (lee Parquet en el navegador) ·
 jsPDF + html2canvas (PDF) · **Firebase Firestore** (contador de visitas) · tiles base **Esri World Light Gray** / OpenStreetMap / **Esri World Imagery** (satelital).
 
 ---
