@@ -2,7 +2,7 @@
 
 Visor **100 % estático en HTML/JS** de incendios forestales en Colombia, con datos de
 **OroraTech WildFire Solution (WFS)**. Es la versión sin **Streamlit** del dashboard
-[`incendios-colombia-wfs`](https://github.com/jorgealpala/incendios-colombia-wfs):
+[`incendios-colombia-wfs`](https://github.com/scr-ungrd/incendios-colombia-wfs):
 misma información y análisis, pero servida como sitio estático (GitHub Pages) para
 **eliminar los límites de consultas** del Community Cloud.
 
