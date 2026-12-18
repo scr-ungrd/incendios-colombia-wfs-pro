@@ -525,7 +525,7 @@ let AREAS={muni:{},depto:{}};                // area (ha) por codigo
 let F_MIN=0, F_MAX=0;                         // yyyymmdd
 const charts={};
 let mapa, capaChoro, capaMunis, capaContorno, capaCalor, capaPuntos, capaCluster, capaLabels, baseEsri, baseOSM, baseSat, ctlMapa;
-let ultimoChoro=null, celdasNac=null, map3d=null;   // insumos de la vista 3D
+let map3d=null;                                     // vista 3D (solo nivel municipal)
 let treemapEC=null, gaugeEC=null, calHeatEC=null;   // instancias ECharts
 let regRows=[];                              // filas del registro (para ordenar/buscar)
 
@@ -1082,14 +1082,15 @@ function initMapa(){
   baseSat=L.layerGroup([satImg,satRef]);
   L.control.layers({'Gris claro (Esri)':baseEsri,'Satélite (Esri)':baseSat,'OpenStreetMap':baseOSM},
     null,{position:'topright'}).addTo(mapa);
-  // Botones: pantalla completa y vista 3D (los tres niveles)
+  // Botones: pantalla completa (tres niveles) y vista 3D (solo nivel municipal)
   const CtlMapa=L.Control.extend({options:{position:'topleft'},onAdd(){
     const d=L.DomUtil.create('div','leaflet-bar ctl-mapa');
     d.innerHTML='<a href="#" role="button" id="btnFS" title="Ver el mapa en pantalla completa">⛶</a>'+
-                '<a href="#" role="button" class="t3d" id="btn3D" title="Ver el mapa en 3D con relieve">3D</a>';
+                '<a href="#" role="button" class="t3d" id="btn3D" title="Ver el municipio en 3D con relieve">3D</a>';
     L.DomEvent.disableClickPropagation(d);
     d.querySelector('#btnFS').addEventListener('click',e=>{ e.preventDefault(); pantallaCompleta(); });
     d.querySelector('#btn3D').addEventListener('click',e=>{ e.preventDefault(); abrir3D(); });
+    d.querySelector('#btn3D').style.display = E.nivel==='Municipal' ? '' : 'none';   // 3D solo municipal
     return d; }});
   ctlMapa=new CtlMapa().addTo(mapa);
   // Re-declutter de etiquetas de departamento al cambiar el zoom
@@ -1138,7 +1139,6 @@ function mapaNacional(){
   pintarEtiquetasDep();
   leyendaChoro(cortes,usaBins);
   renderInsetSanAndres(cnt,cortes,usaBins);
-  ultimoChoro={cnt,cortes,usaBins};
 }
 // Mapa de calor nacional. Los eventos se agregan en celdas de 0,05° (~5,5 km) y cada celda
 // pesa conteo / P95 de los conteos (tope 1): así se ven las zonas calientes sin que unas
@@ -1159,7 +1159,7 @@ function celdasCalorNacional(){
 }
 function mapaNacionalCalor(){
   const cnt=conteoPorDepto();
-  celdasNac=celdasCalorNacional();
+  const celdasNac=celdasCalorNacional();
   // límites departamentales: transparentes pero clicables (tooltip y drill-down)
   capaChoro=L.geoJSON(gjDep,{style:{color:'#5b6878',weight:.8,fillColor:'#fff',fillOpacity:0,opacity:.7},
     onEachFeature:(f,layer)=>{ const nom=f.properties.DeNombre, v=cnt.get(Number(f.properties.DeCodigo))||0;
@@ -1337,6 +1337,7 @@ function sincronizarSelectores(){
   $('#ctlMuni').classList.toggle('oculto', E.nivel!=='Municipal');
   $('#ctlMetodo').classList.toggle('oculto', E.nivel!=='Nacional' || E.visNac==='Mapa de calor');
   $('#ctlVisNac').classList.toggle('oculto', E.nivel!=='Nacional');
+  const b3=document.getElementById('btn3D'); if(b3) b3.style.display = E.nivel==='Municipal' ? '' : 'none';  // 3D solo municipal
   $('#ctlVis').classList.toggle('oculto', E.nivel!=='Municipal');
   if(E.nivel!=='Nacional'){
     const deps=deptosDisponibles();
@@ -1910,8 +1911,8 @@ function trasPantallaCompleta(){
 
 /* ====================== VISTA 3D (MapLibre GL + relieve) ======================
    Se carga solo al abrirla. Relieve: Mapzen Terrain Tiles (AWS Open Data, codificación
-   terrarium) como terreno y sombreado. Encima se dibuja lo mismo que el mapa 2D del nivel
-   activo: coropleta o calor nacional, calor del departamento, o puntos / calor del municipio. */
+   terrarium) como terreno y sombreado. Solo para el NIVEL MUNICIPAL (en nacional y departamental
+   el costo de cargar relieve y miles de puntos no aporta): puntos o calor del municipio. */
 const ML_VER='4.7.1';
 const TERRARIUM='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 const ESRI_T=s=>`https://server.arcgisonline.com/ArcGIS/rest/services/${s}/MapServer/tile/{z}/{y}/{x}`;
@@ -1957,56 +1958,30 @@ function agregarDatos3D(){
   const m=map3d, antes='r-gris', ley=$('#ley3d');
   const linea=(id,fc,color,w,dash)=>{ m.addSource(id,{type:'geojson',data:fc});
     m.addLayer({id,type:'line',source:id,paint:{'line-color':color,'line-width':w,...(dash?{'line-dasharray':dash}:{})}},antes); };
-  const calor=(id,fc,peso,radio,inten)=>{ m.addSource(id,{type:'geojson',data:fc});
-    m.addLayer({id,type:'heatmap',source:id,paint:{'heatmap-weight':peso,'heatmap-color':GRAD_CALOR,'heatmap-opacity':.82,
-      'heatmap-radius':radio,'heatmap-intensity':inten||['interpolate',['linear'],['zoom'],5,.25,9,.7,13,1.6]}},antes); };
-  const puntos=(id,fc,minzoom)=>{ m.addSource(id,{type:'geojson',data:fc});
-    m.addLayer({id,type:'circle',source:id,minzoom:minzoom||0,paint:{
+  const pts=puntosFiltrados(), fc=fcPuntos(pts);
+  const dep=gjDep.features.filter(f=>Number(f.properties.DeCodigo)===E.depto);
+  const mun=(munsPorDep.get(E.depto)||[]).filter(f=>Number(f.properties.MpCodigo)===E.muni);
+  linea('dLin',fcDe(dep),'#7a8699',1.2,[3,2]);
+  linea('mLin',fcDe(mun),'#c0392b',2.8);
+  m.addSource('pts',{type:'geojson',data:fc});
+  if(E.vis==='Mapa de calor'){
+    m.addLayer({id:'calor',type:'heatmap',source:'pts',paint:{'heatmap-weight':1,'heatmap-color':GRAD_CALOR,'heatmap-opacity':.82,
+      'heatmap-radius':['interpolate',['linear'],['zoom'],8,10,12,24,15,40],
+      'heatmap-intensity':['interpolate',['linear'],['zoom'],5,.25,9,.7,13,1.6]}},antes);
+    ley.innerHTML='<b>Densidad de incendios</b><div class="grad"></div><div style="display:flex;justify-content:space-between;color:#5b6878"><span>baja</span><span>alta</span></div>';
+  } else {
+    m.addLayer({id:'pts',type:'circle',source:'pts',paint:{
       'circle-color':['match',['get','c'],0,COLOR_CONF[0],2,COLOR_CONF[2],4,COLOR_CONF[4],6,COLOR_CONF[6],8,COLOR_CONF[8],COLOR_CONF[10]],
       'circle-radius':['min',18,['+',4,['/',['sqrt',['get','a']],4]]],'circle-opacity':.8,'circle-stroke-color':'#fff','circle-stroke-width':.8}},antes);
-    m.on('click',id,e=>{ const p=e.features[0].properties, c=e.features[0].geometry.coordinates;
+    m.on('click','pts',e=>{ const p=e.features[0].properties, c=e.features[0].geometry.coordinates;
       new maplibregl.Popup({maxWidth:'260px'}).setLngLat(c).setHTML(`<b>Fecha:</b> ${p.f}<br><b>Confianza:</b> ${(p.c/10).toFixed(1)} · <b>Área:</b> ${fmt1(p.a)} ha · <b>Focos:</b> ${p.nf}<br>Lat ${c[1].toFixed(5)}, Lon ${c[0].toFixed(5)}`).addTo(m); });
-    m.on('mouseenter',id,()=>m.getCanvas().style.cursor='pointer'); m.on('mouseleave',id,()=>m.getCanvas().style.cursor=''); };
-  const leyPuntos=()=>ORDEN_CONF.filter(c=>confsActivas().has(c)).map(c=>`<span class="sw" style="border-radius:50%;background:${COLOR_CONF[c]}"></span>${ETIQ_CONF[c]}`).join(' &nbsp;');
-  const leyCalor='<b>Densidad de incendios</b><div class="grad"></div><div style="display:flex;justify-content:space-between;color:#5b6878"><span>baja</span><span>alta</span></div>';
-  const dep=E.depto!=null?gjDep.features.filter(f=>Number(f.properties.DeCodigo)===E.depto):[];
-
-  if(E.nivel==='Nacional' && E.visNac==='Mapa de calor'){
-    const cel=celdasNac||celdasCalorNacional();
-    calor('calorNac',fcDe(cel.map(c=>({type:'Feature',geometry:{type:'Point',coordinates:[c[1],c[0]]},properties:{w:c[2]}}))),
-      ['get','w'],['interpolate',['linear'],['zoom'],3,4,5,8,7,14,10,32],['interpolate',['linear'],['zoom'],3,.35,5,.5,7,.75,10,1.2]);
-    linea('dLin',gjDep,'#5b6878',.8);
-    ley.innerHTML=leyCalor+'<div class="mini">Celdas de ~5,5 km, intensidad relativa al percentil 95.</div>';
-  } else if(E.nivel==='Nacional'){
-    const {cnt,cortes,usaBins}=ultimoChoro||{cnt:conteoPorDepto(),cortes:[],usaBins:false};
-    const fc=fcDe(gjDep.features.map(f=>{ const v=cnt.get(Number(f.properties.DeCodigo))||0;
-      return {type:'Feature',geometry:f.geometry,properties:{n:f.properties.DeNombre,v,col:usaBins?colorDe(v,cortes):'#fed976'}}; }));
-    m.addSource('deptos',{type:'geojson',data:fc});
-    m.addLayer({id:'dFill',type:'fill',source:'deptos',paint:{'fill-color':['get','col'],'fill-opacity':.6}},antes);
-    m.addLayer({id:'dLin',type:'line',source:'deptos',paint:{'line-color':'#ffffff','line-width':1.2}},antes);
-    m.on('click','dFill',e=>{ const p=e.features[0].properties;
-      new maplibregl.Popup().setLngLat(e.lngLat).setHTML(`<b>${p.n}</b><br>${fmt(p.v)} eventos`).addTo(m); });
-    m.on('mouseenter','dFill',()=>m.getCanvas().style.cursor='pointer'); m.on('mouseleave','dFill',()=>m.getCanvas().style.cursor='');
-    let it=''; if(usaBins) for(let i=0;i<cortes.length-1;i++) it+=`<div><span class="sw" style="background:${RAMPA[Math.min(i,RAMPA.length-1)]}"></span>${fmt0(cortes[i])} – ${fmt0(cortes[i+1])}</div>`;
-    ley.innerHTML='<b>Eventos por departamento</b>'+it;
-  } else if(E.nivel==='Departamental'){
-    const pts=puntosFiltrados();
-    linea('mLin',fcDe(munsPorDep.get(E.depto)||[]),'#7a8699',.8,[2,2]);
-    linea('dLin',fcDe(dep),'#1f3b57',2.6);
-    calor('calor',fcPuntos(pts),1,['interpolate',['linear'],['zoom'],6,8,10,18,13,30]);
-    m.setPaintProperty('calor','heatmap-opacity',['interpolate',['linear'],['zoom'],10,.85,12.5,.15]);
-    puntos('pts',fcPuntos(pts),10.5);
-    ley.innerHTML=leyCalor+'<div class="mini">Al acercarte (zoom ≥ 10,5) aparecen los incendios individuales:</div>'+leyPuntos();
-  } else {
-    const pts=puntosFiltrados();
-    const mun=(munsPorDep.get(E.depto)||[]).filter(f=>Number(f.properties.MpCodigo)===E.muni);
-    linea('dLin',fcDe(dep),'#7a8699',1.2,[3,2]);
-    linea('mLin',fcDe(mun),'#c0392b',2.8);
-    if(E.vis==='Mapa de calor'){ calor('calor',fcPuntos(pts),1,['interpolate',['linear'],['zoom'],8,10,12,24,15,40]); ley.innerHTML=leyCalor; }
-    else { puntos('pts',fcPuntos(pts)); ley.innerHTML='<b>Cada punto es un incendio</b><br>Color = confianza; tamaño ∝ área.<br>'+leyPuntos(); }
+    m.on('mouseenter','pts',()=>m.getCanvas().style.cursor='pointer'); m.on('mouseleave','pts',()=>m.getCanvas().style.cursor='');
+    const items=ORDEN_CONF.filter(c=>confsActivas().has(c)).map(c=>`<span class="sw" style="border-radius:50%;background:${COLOR_CONF[c]}"></span>${ETIQ_CONF[c]}`).join(' &nbsp;');
+    ley.innerHTML='<b>Cada punto es un incendio</b><br>Color = confianza; tamaño ∝ área.<br>'+items;
   }
 }
 async function abrir3D(){
+  if(E.nivel!=='Municipal') return;               // la vista 3D es solo para el nivel municipal
   if(document.fullscreenElement) await document.exitFullscreen().catch(()=>{});
   $('#mapaWrap').classList.remove('fs'); trasPantallaCompleta();
   $('#vista3d').classList.remove('oculto'); document.body.style.overflow='hidden';

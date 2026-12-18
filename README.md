@@ -19,7 +19,7 @@ interviene en el análisis.
   *Rangos técnicos (alerta)* —5 niveles fijos con el superior abierto, Crítico ≥ 4000— y *Cuantiles*.
 - **Mapa de calor** (nacional —alternativa a la coropleta— y departamental) y **puntos por
   confianza** (nivel municipal: agrupados / sueltos / mapa de calor).
-- **Pantalla completa** y **vista 3D con relieve** del mapa en los tres niveles.
+- **Pantalla completa** del mapa en los tres niveles y **vista 3D con relieve** a nivel municipal.
 - **KPIs**: eventos, área total, área promedio, % confianza alta.
 - **Gráficas**: distribución por confianza, eventos por mes (comparativo por año + promedio),
   serie diaria con media móvil de 7 días, **eventos acumulados** con media móvil de 7 días,
@@ -44,7 +44,7 @@ Vistas adicionales para el monitoreo y la priorización, no presentes en el dash
   reciente, magnitud y densidad), clasificado en Alta/Media/Baja.
 - **Mapa base satelital** (Esri World Imagery) además de Light Gray / OpenStreetMap.
 - **Mapa de calor nacional** como alternativa a la coropleta (malla de ~5,5 km).
-- **Pantalla completa** y **vista 3D con relieve** del mapa en los tres niveles (MapLibre GL +
+- **Pantalla completa** del mapa (tres niveles) y **vista 3D con relieve** a nivel municipal (MapLibre GL +
   Mapzen Terrain Tiles), con exageración vertical y mapa base gris / satélite / OSM.
 - Gráfica de **eventos acumulados** (con media móvil de 7 días) debajo de la serie diaria.
 - **Detalle del incendio en el mapa** (nivel municipal): al pasar/hacer clic sobre un punto, el
@@ -61,7 +61,7 @@ Vistas adicionales para el monitoreo y la priorización, no presentes en el dash
 > Todas estas vistas se integran también en el **reporte PDF**. Sus fórmulas y detalles de
 > implementación están en [`METODOLOGIA.md`](METODOLOGIA.md).
 
-**En producción:** <https://jorgealpala.github.io/incendios-colombia-wfs-pro/>
+**En producción:** <https://scr-ungrd.github.io/incendios-colombia-wfs-pro/>
 
 ---
 
@@ -122,11 +122,12 @@ Columnas del parquet ligero (`incendios_web.parquet`):
 3. **Mapa (Leaflet)**: coropleta (`L.geoJSON` + clasificación) o mapa de calor nacional
    (malla de 0,05° → `L.heatLayer`), `L.heatLayer` departamental o `L.circleMarker`/`markerCluster`
    municipal; tiles Esri Light Gray / satélite / OSM. Botones **⛶** (pantalla completa, API
-   *Fullscreen*) y **3D**.
-   - **Vista 3D (MapLibre GL 4.7.1)**: se descarga solo al abrirla; terreno y sombreado con
-     **Mapzen Terrain Tiles** (AWS Open Data, *terrarium*), exageración 1–4×, mismo encuadre y
-     mismas capas que el 2D (coropleta/calor, calor departamental, puntos municipales) drapeadas
-     sobre el relieve. Detalle en `METODOLOGIA.md` §16.
+   *Fullscreen*) en los tres niveles y **3D** solo en el nivel municipal.
+   - **Vista 3D (MapLibre GL 4.7.1)**, solo municipal: se descarga al abrirla; terreno y sombreado
+     con **Mapzen Terrain Tiles** (AWS Open Data, *terrarium*), exageración 1–4×, mismo encuadre y
+     mismas capas que el 2D (puntos o calor del municipio) drapeadas sobre el relieve. En nacional
+     y departamental no se ofrece: el relieve y los miles de puntos no aportan a esa escala y
+     consumen datos y memoria. Detalle en `METODOLOGIA.md` §16.
 4. **Gráficas (Chart.js)**: se reconstruyen con los agregados en cada actualización (incluida la
    serie diaria y su **acumulado**, `METODOLOGIA.md` §8.3–8.3.1).
 5. **Reporte PDF** (`generarPDF()`): reporte institucional **A4 vertical, estructurado y nativo**,
@@ -175,7 +176,8 @@ python -m http.server 8000
 ## Publicar (GitHub Pages)
 
 **Estado:** publicado y funcional en
-<https://jorgealpala.github.io/incendios-colombia-wfs-pro/>.
+<https://scr-ungrd.github.io/incendios-colombia-wfs-pro/>
+(repositorio institucional [`scr-ungrd/incendios-colombia-wfs-pro`](https://github.com/scr-ungrd/incendios-colombia-wfs-pro), rama `main`).
 
 Pasos (reproducibles):
 

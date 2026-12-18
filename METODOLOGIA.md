@@ -590,19 +590,39 @@ defecto, entregados por la SCR; no se escriben en la documentación pública).
 
 ## 16. Pantalla completa y vista 3D del mapa
 
-Disponibles en los tres niveles con los botones **⛶** y **3D** bajo el zoom del mapa.
+Botones bajo el zoom del mapa: **⛶** (pantalla completa) en los **tres niveles** y **3D** solo en
+el **nivel municipal**.
 
 ### 16.1 Pantalla completa
 Usa la API *Fullscreen* del navegador sobre el mapa y su leyenda (`Esc` o el mismo botón salen).
 Si el navegador no la ofrece (p. ej. iPhone), el mapa pasa a ocupar toda la ventana. Al entrar y
 salir se recalcula el tamaño del mapa y las etiquetas anti-solapamiento.
 
-### 16.2 Vista 3D
+### 16.2 Vista 3D (solo nivel municipal)
+A escala nacional o departamental el relieve no aporta a la lectura y obliga a descargar muchas
+teselas de terreno y dibujar miles de puntos; por eso el botón **3D** solo aparece al ver un
+municipio (y `abrir3D()` no hace nada en otro nivel).
+
 Se abre a pantalla completa con **MapLibre GL JS 4.7.1**, que se descarga solo la primera vez que
 se usa (no afecta la carga del visor).
 
 | Elemento | Fuente / método |
 |---|---|
+| Relieve (terreno 3D y sombreado) | **Mapzen Terrain Tiles** (AWS Open Data), teselas *terrarium* hasta zoom 15 |
+| Exageración vertical | 1× a 4× (por defecto 1,5×), deslizador del panel |
+| Mapa base | Gris claro Esri (+ etiquetas), Satélite Esri (+ límites y lugares) u OpenStreetMap |
+| Encuadre inicial | la misma extensión del mapa 2D, inclinada 62° y rotada −18° |
+
+Capas sobre el relieve (las mismas del mapa 2D del municipio, con los filtros activos):
+- **Puntos** (color = confianza, tamaño ∝ √área; clic = fecha, confianza, área, focos y
+  coordenadas) o **mapa de calor**, según la visualización elegida en 2D.
+- Límite del **municipio** (rojo) y del **departamento** (gris, punteado).
+
+Las capas se drapean sobre el terreno. Controles: zoom, brújula/inclinación, pantalla completa,
+activar/desactivar terreno y escala. Si el navegador no tiene WebGL, se avisa y el visor 2D sigue
+funcionando. **Volver al mapa 2D** (o `Esc`) cierra la vista y libera la memoria gráfica.
+
+---|---|
 | Relieve (terreno 3D y sombreado) | **Mapzen Terrain Tiles** (AWS Open Data), teselas *terrarium* hasta zoom 15 |
 | Exageración vertical | 1× a 4× (por defecto 1,5×), deslizador del panel |
 | Mapa base | Gris claro Esri (+ etiquetas), Satélite Esri (+ límites y lugares) u OpenStreetMap |
